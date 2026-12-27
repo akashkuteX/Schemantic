@@ -26,6 +26,10 @@ dev = [
     "mypy>=1.14,<2",
 ]
 
+seed = [
+    "Faker>=33",
+]
+
 [tool.setuptools.packages.find]
 where = ["src"]
 
