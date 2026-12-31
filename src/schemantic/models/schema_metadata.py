@@ -61,6 +61,49 @@ class ForeignKeyMetadata(BaseModel):
         return f"{self.referenced_schema}.{self.referenced_table}"
 
 
+class UniqueConstraintMetadata(BaseModel):
+    model_config = ConfigDict(frozen=True)
+
+    name: str
+    columns: tuple[str, ...]
+
+    nulls_not_distinct: bool
+    deferrable: bool
+    initially_deferred: bool
+
+
+class CheckConstraintMetadata(BaseModel):
+    model_config = ConfigDict(frozen=True)
+
+    name: str
+    columns: tuple[str, ...]
+    expression: str
+
+    validated: bool
+    no_inherit: bool
+
+
+class IndexMetadata(BaseModel):
+    model_config = ConfigDict(frozen=True)
+
+    name: str
+    method: str
+
+    key_columns: tuple[str | None, ...]
+    key_definitions: tuple[str, ...]
+    included_columns: tuple[str, ...] = ()
+
+    is_unique: bool
+    is_primary: bool
+    is_valid: bool
+    is_ready: bool
+    nulls_not_distinct: bool
+
+    predicate: str | None = None
+    backing_constraint: str | None = None
+    definition: str
+
+
 class TableMetadata(BaseModel):
     model_config = ConfigDict(frozen=True)
 
@@ -75,6 +118,10 @@ class TableMetadata(BaseModel):
 
     primary_key: PrimaryKeyMetadata | None = None
     foreign_keys: tuple[ForeignKeyMetadata, ...] = ()
+
+    unique_constraints: tuple[UniqueConstraintMetadata, ...] = ()
+    check_constraints: tuple[CheckConstraintMetadata, ...] = ()
+    indexes: tuple[IndexMetadata, ...] = ()
 
     @property
     def qualified_name(self) -> str:
