@@ -33,6 +33,16 @@ def main() -> None:
     print(f"Primary keys: {primary_key_count}")
     print(f"Foreign keys: {foreign_key_count}")
 
+    unique_count = sum(len(table.unique_constraints) for table in metadata.tables)
+
+    check_count = sum(len(table.check_constraints) for table in metadata.tables)
+
+    index_count = sum(len(table.indexes) for table in metadata.tables)
+
+    print(f"Unique constraints: {unique_count}")
+    print(f"Check constraints: {check_count}")
+    print(f"Indexes: {index_count}")
+
     print("\nDiscovered tables")
 
     for table in metadata.tables:

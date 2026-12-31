@@ -4,6 +4,8 @@ from collections.abc import Sequence
 from psycopg import Connection
 from psycopg.rows import TupleRow, dict_row
 
+from schemantic.database.constraint_introspection import introspect_constraints
+from schemantic.database.index_introspection import introspect_indexes
 from schemantic.database.key_introspection import introspect_keys
 from schemantic.models.schema_metadata import (
     ColumnMetadata,
@@ -120,7 +122,7 @@ def introspect_database(
     conn: Connection[TupleRow],
     schemas: Sequence[str] = ("business",),
 ) -> DatabaseMetadata:
-    """Discover database tables and their column metadata."""
+    """Discover complete structural database metadata."""
 
     schema_names = tuple(dict.fromkeys(schemas))
 
@@ -171,44 +173,51 @@ def introspect_database(
 
             columns_by_table[key].append(column)
 
-        primary_keys, foreign_keys = introspect_keys(
-            conn,
-            schema_names,
+    # Discover primary and foreign keys
+    primary_keys, foreign_keys = introspect_keys(
+        conn,
+        schema_names,
+    )
+
+    # Discover unique and check constraints
+    unique_constraints, check_constraints = introspect_constraints(
+        conn,
+        schema_names,
+    )
+
+    # Discover indexes
+    indexes = introspect_indexes(
+        conn,
+        schema_names,
+    )
+
+    # Assemble complete table metadata
+    tables: list[TableMetadata] = []
+
+    for row in table_rows:
+        key = (
+            row["schema_name"],
+            row["table_name"],
         )
 
-    tables = tuple(
-        TableMetadata(
+        table = TableMetadata(
             schema_name=row["schema_name"],
             table_name=row["table_name"],
             table_type=row["table_type"],
             description=row["description"],
             estimated_row_count=row["estimated_row_count"],
-            columns=tuple(
-                columns_by_table[
-                    (
-                        row["schema_name"],
-                        row["table_name"],
-                    )
-                ]
-            ),
-            primary_key=primary_keys.get(
-                (
-                    row["schema_name"],
-                    row["table_name"],
-                )
-            ),
-            foreign_keys=foreign_keys.get(
-                (
-                    row["schema_name"],
-                    row["table_name"],
-                ),
-                (),
-            ),
+            columns=tuple(columns_by_table.get(key, [])),
+            primary_key=primary_keys.get(key),
+            foreign_keys=foreign_keys.get(key, ()),
+            unique_constraints=unique_constraints.get(key, ()),
+            check_constraints=check_constraints.get(key, ()),
+            indexes=indexes.get(key, ()),
         )
-        for row in table_rows
-    )
+
+        tables.append(table)
+
     return DatabaseMetadata(
         database_name=database_name,
         schema_names=schema_names,
-        tables=tables,
+        tables=tuple(tables),
     )
