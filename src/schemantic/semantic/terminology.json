@@ -1,0 +1,13 @@
+{
+  "ambiguous_metric_terms": {
+    "sales": [
+      "gross_merchandise_sales",
+      "discount_adjusted_sales",
+      "net_merchandise_revenue"
+    ],
+    "revenue": [
+      "discount_adjusted_sales",
+      "net_merchandise_revenue"
+    ]
+  }
+}
