@@ -1,0 +1,381 @@
+{
+  "glossary_version": 1,
+  "tables": [
+    {
+      "table_name": "business.customers",
+      "display_name": "Customers",
+      "description": "Registered customers purchasing products from NovaRetail.",
+      "grain": "One record per registered customer",
+      "aliases": ["customer", "customers", "buyers", "shoppers", "clients"],
+      "columns": {
+        "customer_id": "Unique customer identifier",
+        "segment_id": "Customer membership segment",
+        "is_active": "Whether the customer account is active",
+        "created_at": "Customer registration timestamp"
+      },
+      "notes": [
+        "An active customer account does not necessarily indicate recent purchasing activity.",
+        "Use orders to determine actual purchasing behavior."
+      ]
+    },
+    {
+      "table_name": "business.customer_segments",
+      "display_name": "Customer Segments",
+      "description": "Membership classifications used to group customers.",
+      "grain": "One record per customer segment",
+      "aliases": ["segments", "membership tiers", "customer tiers", "customer groups"],
+      "columns": {
+        "segment_id": "Unique segment identifier",
+        "segment_name": "Business-facing segment name",
+        "description": "Description of the customer segment"
+      },
+      "notes": [
+        "Available segments include Regular, Premium, VIP, and Enterprise.",
+        "Current customer segmentation does not necessarily represent historical segmentation."
+      ]
+    },
+    {
+      "table_name": "business.addresses",
+      "display_name": "Customer Addresses",
+      "description": "Addresses associated with registered customer accounts.",
+      "grain": "One record per customer address",
+      "aliases": ["customer locations", "customer addresses", "address book"],
+      "columns": {
+        "customer_id": "Customer owning the address",
+        "city": "Address city",
+        "state": "Address state or region",
+        "country_code": "Two-character country code",
+        "is_default_shipping": "Whether this is the preferred shipping address"
+      },
+      "notes": [
+        "Customers can have multiple addresses.",
+        "Use shipping address fields on orders for historical sales geography."
+      ]
+    },
+    {
+      "table_name": "business.products",
+      "display_name": "Product Catalog",
+      "description": "Products available for sale through NovaRetail.",
+      "grain": "One record per product",
+      "aliases": ["products", "items", "merchandise", "skus", "catalog"],
+      "columns": {
+        "product_id": "Unique product identifier",
+        "sku": "Stock keeping unit",
+        "unit_price": "Current catalog selling price in USD",
+        "unit_cost": "Current catalog unit cost in USD",
+        "is_active": "Whether the product is active"
+      },
+      "notes": [
+        "Catalog prices represent current prices.",
+        "Use order item prices and costs for historical financial reporting."
+      ]
+    },
+    {
+      "table_name": "business.categories",
+      "display_name": "Product Categories",
+      "description": "Hierarchical classifications of merchandise.",
+      "grain": "One record per product category",
+      "aliases": ["categories", "departments", "product groups", "product classifications"],
+      "columns": {
+        "category_id": "Unique category identifier",
+        "parent_category_id": "Parent category in the hierarchy",
+        "category_name": "Business-facing category name"
+      },
+      "notes": [
+        "A null parent category identifies a root category.",
+        "Recursive queries may be required to aggregate parent and child categories."
+      ]
+    },
+    {
+      "table_name": "business.brands",
+      "display_name": "Brands",
+      "description": "Commercial brands associated with products.",
+      "grain": "One record per brand",
+      "aliases": ["brands", "product brands", "brand names"],
+      "columns": {
+        "brand_id": "Unique brand identifier",
+        "brand_name": "Commercial brand name"
+      },
+      "notes": [
+        "Join through products when analyzing brand sales."
+      ]
+    },
+    {
+      "table_name": "business.suppliers",
+      "display_name": "Suppliers",
+      "description": "Organizations supplying merchandise to NovaRetail.",
+      "grain": "One record per supplier",
+      "aliases": ["suppliers", "vendors", "product suppliers"],
+      "columns": {
+        "supplier_id": "Unique supplier identifier",
+        "supplier_name": "Supplier organization name",
+        "country_code": "Supplier country",
+        "is_active": "Whether the supplier is active"
+      },
+      "notes": [
+        "Supplier-level merchandise sales are calculated through products and order items."
+      ]
+    },
+    {
+      "table_name": "business.orders",
+      "display_name": "Sales Orders",
+      "description": "Customer purchase transactions and their current fulfillment status.",
+      "grain": "One record per customer order",
+      "aliases": ["orders", "purchases", "sales orders", "customer orders"],
+      "columns": {
+        "order_id": "Unique order identifier",
+        "customer_id": "Customer placing the order",
+        "status": "Current order lifecycle status",
+        "ordered_at": "Timestamp when the order was placed",
+        "shipping_fee": "Shipping fee charged to the customer",
+        "tax_amount": "Tax charged on the order",
+        "campaign_id": "Marketing campaign attributed to the order",
+        "shipping_country_code": "Historical shipping destination country"
+      },
+      "notes": [
+        "An order can contain multiple order items.",
+        "Use order items to calculate merchandise sales.",
+        "Order counts must avoid duplication caused by one-to-many joins.",
+        "Current order status is distinct from payment and shipment status."
+      ]
+    },
+    {
+      "table_name": "business.order_items",
+      "display_name": "Order Line Items",
+      "description": "Individual products purchased within customer orders.",
+      "grain": "One record per order line item",
+      "aliases": ["line items", "order items", "sales lines", "purchased items"],
+      "columns": {
+        "order_item_id": "Unique order line identifier",
+        "order_id": "Parent customer order",
+        "product_id": "Product purchased",
+        "quantity": "Number of units purchased",
+        "unit_price": "Historical selling price per unit",
+        "unit_cost": "Historical cost per unit",
+        "discount_amount": "Total discount applied to the line item",
+        "line_total": "Merchandise value after discounts",
+        "line_cost": "Total merchandise cost"
+      },
+      "notes": [
+        "This is the preferred grain for product-level sales analysis.",
+        "Line totals exclude order-level shipping fees and taxes.",
+        "Line totals do not subtract subsequent refunds."
+      ]
+    },
+    {
+      "table_name": "business.order_status_history",
+      "display_name": "Order Status History",
+      "description": "Historical transitions through the order lifecycle.",
+      "grain": "One record per order status transition",
+      "aliases": ["order history", "order transitions", "order lifecycle", "status timeline"],
+      "columns": {
+        "order_id": "Order associated with the transition",
+        "previous_status": "Order status before the transition",
+        "new_status": "Order status after the transition",
+        "changed_at": "Timestamp of the status transition"
+      },
+      "notes": [
+        "Multiple status events can exist for one order.",
+        "Use this table for lifecycle duration and transition analysis."
+      ]
+    },
+    {
+      "table_name": "business.payments",
+      "display_name": "Payment Transactions",
+      "description": "Payment attempts associated with customer orders.",
+      "grain": "One record per payment transaction or attempt",
+      "aliases": ["payments", "payment attempts", "cash receipts", "payment transactions"],
+      "columns": {
+        "payment_id": "Unique payment identifier",
+        "order_id": "Order associated with the payment",
+        "payment_method": "Method used to pay",
+        "amount": "Payment amount in USD",
+        "status": "Payment transaction outcome",
+        "attempted_at": "Timestamp of the payment attempt",
+        "processed_at": "Timestamp when the payment was processed"
+      },
+      "notes": [
+        "An order may have multiple payment attempts.",
+        "Only succeeded payments count toward collected cash.",
+        "Aggregate payments before joining to order line items."
+      ]
+    },
+    {
+      "table_name": "business.refunds",
+      "display_name": "Refund Transactions",
+      "description": "Refund transactions associated with previously processed payments.",
+      "grain": "One record per refund transaction",
+      "aliases": ["refunds", "reimbursements", "money returned", "refund transactions"],
+      "columns": {
+        "refund_id": "Unique refund identifier",
+        "payment_id": "Original payment associated with the refund",
+        "order_item_id": "Refunded order item when applicable",
+        "amount": "Refund amount in USD",
+        "status": "Refund transaction outcome",
+        "reason": "Business reason for the refund",
+        "processed_at": "Timestamp when the refund was processed"
+      },
+      "notes": [
+        "Refunds may apply to individual items or entire orders.",
+        "A null order_item_id indicates an order-level refund.",
+        "Only succeeded refunds reduce collected cash.",
+        "Aggregate multiple refunds before joining to order items."
+      ]
+    },
+    {
+      "table_name": "business.warehouses",
+      "display_name": "Warehouses",
+      "description": "Physical facilities storing merchandise and fulfilling shipments.",
+      "grain": "One record per warehouse",
+      "aliases": ["warehouses", "fulfillment centers", "distribution centers", "storage facilities"],
+      "columns": {
+        "warehouse_id": "Unique warehouse identifier",
+        "warehouse_name": "Business-facing warehouse name",
+        "warehouse_code": "Warehouse reference code",
+        "capacity_units": "Warehouse capacity in units",
+        "is_active": "Whether the warehouse is operational"
+      },
+      "notes": [
+        "Use inventory for current stock levels.",
+        "Use shipments for warehouse fulfillment activity."
+      ]
+    },
+    {
+      "table_name": "business.inventory",
+      "display_name": "Current Inventory",
+      "description": "Current merchandise stock balances at each warehouse.",
+      "grain": "One record per product and warehouse combination",
+      "aliases": ["inventory", "stock", "stock levels", "available inventory", "stock on hand"],
+      "columns": {
+        "inventory_id": "Unique inventory record identifier",
+        "warehouse_id": "Warehouse storing the stock",
+        "product_id": "Product represented by the stock balance",
+        "quantity_on_hand": "Current physical stock quantity",
+        "reorder_level": "Configured stock replenishment threshold"
+      },
+      "notes": [
+        "This table represents current stock balances.",
+        "Use inventory movements to reconstruct historical balances.",
+        "Low stock can be identified by comparing quantity_on_hand with reorder_level."
+      ]
+    },
+    {
+      "table_name": "business.inventory_movements",
+      "display_name": "Inventory Movements",
+      "description": "Historical stock changes recorded for warehouse inventory.",
+      "grain": "One record per inventory movement",
+      "aliases": ["stock movements", "inventory history", "stock transactions", "inventory ledger"],
+      "columns": {
+        "inventory_id": "Inventory balance affected by the movement",
+        "movement_type": "Business classification of the stock change",
+        "quantity_delta": "Signed change in stock quantity",
+        "order_item_id": "Associated order item when applicable",
+        "occurred_at": "Timestamp of the inventory movement"
+      },
+      "notes": [
+        "Positive quantities increase inventory.",
+        "Negative quantities decrease inventory.",
+        "Do not count movement records as merchandise units."
+      ]
+    },
+    {
+      "table_name": "business.carriers",
+      "display_name": "Shipping Carriers",
+      "description": "Shipping service providers responsible for merchandise delivery.",
+      "grain": "One record per shipping carrier",
+      "aliases": ["carriers", "shipping providers", "couriers", "delivery partners"],
+      "columns": {
+        "carrier_id": "Unique carrier identifier",
+        "carrier_code": "Carrier reference code",
+        "carrier_name": "Shipping provider name",
+        "is_active": "Whether the carrier is active"
+      },
+      "notes": [
+        "Use shipments to evaluate carrier performance."
+      ]
+    },
+    {
+      "table_name": "business.shipments",
+      "display_name": "Shipments",
+      "description": "Physical fulfillment and delivery records for customer orders.",
+      "grain": "One record per shipment",
+      "aliases": ["shipments", "deliveries", "dispatches", "fulfillment", "shipping"],
+      "columns": {
+        "shipment_id": "Unique shipment identifier",
+        "order_id": "Order associated with the shipment",
+        "warehouse_id": "Warehouse fulfilling the shipment",
+        "carrier_id": "Carrier transporting the shipment",
+        "status": "Current shipment lifecycle status",
+        "shipping_cost": "Shipping expense incurred by the business",
+        "promised_delivery_at": "Expected delivery deadline",
+        "shipped_at": "Actual dispatch timestamp",
+        "delivered_at": "Actual delivery timestamp"
+      },
+      "notes": [
+        "The schema supports multiple shipments per order.",
+        "Shipping cost is distinct from shipping fees charged to customers.",
+        "Delivery performance should use actual and promised delivery timestamps."
+      ]
+    },
+    {
+      "table_name": "business.campaigns",
+      "display_name": "Marketing Campaigns",
+      "description": "Marketing initiatives associated with customer acquisition and sales.",
+      "grain": "One record per marketing campaign",
+      "aliases": ["campaigns", "marketing campaigns", "advertising campaigns", "marketing initiatives"],
+      "columns": {
+        "campaign_id": "Unique campaign identifier",
+        "campaign_name": "Business-facing campaign name",
+        "channel": "Marketing distribution channel",
+        "budget": "Planned campaign spending",
+        "actual_spend": "Actual campaign spending",
+        "starts_at": "Campaign start timestamp",
+        "ends_at": "Campaign end timestamp"
+      },
+      "notes": [
+        "Use orders for attributed sales.",
+        "Campaign attribution does not establish causal impact.",
+        "Aggregate sales before combining them with campaign spending."
+      ]
+    },
+    {
+      "table_name": "business.discounts",
+      "display_name": "Discount Offers",
+      "description": "Promotional discount definitions applicable to merchandise purchases.",
+      "grain": "One record per discount offer",
+      "aliases": ["discounts", "coupons", "promo codes", "promotions", "offers"],
+      "columns": {
+        "discount_id": "Unique discount identifier",
+        "campaign_id": "Associated marketing campaign",
+        "discount_code": "Promotional reference code",
+        "discount_type": "Method used to calculate the discount",
+        "discount_value": "Configured discount value",
+        "is_active": "Whether the discount is active"
+      },
+      "notes": [
+        "The configured discount value may differ from the actual applied amount.",
+        "Use order_items.discount_amount for realized historical discounts."
+      ]
+    },
+    {
+      "table_name": "business.product_reviews",
+      "display_name": "Product Reviews",
+      "description": "Customer feedback associated with verified merchandise purchases.",
+      "grain": "One record per reviewed order item",
+      "aliases": ["reviews", "ratings", "customer feedback", "product feedback", "stars"],
+      "columns": {
+        "review_id": "Unique review identifier",
+        "order_item_id": "Verified purchase associated with the review",
+        "rating": "Numeric customer rating from one to five",
+        "review_text": "Written customer feedback",
+        "is_published": "Whether the review is publicly visible",
+        "created_at": "Timestamp when the review was created"
+      },
+      "notes": [
+        "Join through order items to identify the reviewed product.",
+        "Filter published reviews for public-facing rating calculations.",
+        "Products without reviews must be distinguished from products with low ratings."
+      ]
+    }
+  ]
+}
