@@ -48,6 +48,9 @@ target-version = "py312"
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP"]
 
+[tool.setuptools.package-data]
+"schemantic.semantic" = ["catalog.json"]
+
 [tool.mypy]
 python_version = "3.12"
 strict = true

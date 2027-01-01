@@ -1,0 +1,225 @@
+{
+  "catalog_version": 1,
+  "business_name": "NovaRetail",
+  "currency": "USD",
+  "dataset_as_of": "2026-12-26T00:00:00Z",
+  "metrics": [
+    {
+      "metric_id": "gross_merchandise_sales",
+      "display_name": "Gross Merchandise Sales",
+      "description": "Original merchandise value of delivered orders before discounts and refunds.",
+      "aliases": [
+        "gross sales",
+        "gross merchandise value",
+        "sales before discounts"
+      ],
+      "unit": "usd",
+      "base_table": "business.order_items",
+      "grain": "Order item",
+      "calculation": "SUM(quantity * unit_price)",
+      "filters": [
+        "Include only orders with status = 'delivered'."
+      ],
+      "required_columns": [
+        "business.order_items.order_id",
+        "business.order_items.quantity",
+        "business.order_items.unit_price",
+        "business.orders.order_id",
+        "business.orders.status",
+        "business.orders.ordered_at"
+      ],
+      "time_columns": [
+        "business.orders.ordered_at"
+      ],
+      "join_rules": [
+        "Join order_items to orders using order_id."
+      ],
+      "notes": [
+        "Excludes tax and shipping fees.",
+        "Uses the original order date for reporting periods."
+      ]
+    },
+    {
+      "metric_id": "discount_adjusted_sales",
+      "display_name": "Discount-Adjusted Sales",
+      "description": "Merchandise sales after discounts and before refunds.",
+      "aliases": [
+        "sales after discounts",
+        "discounted sales",
+        "merchandise sales"
+      ],
+      "unit": "usd",
+      "base_table": "business.order_items",
+      "grain": "Order item",
+      "calculation": "SUM(line_total)",
+      "filters": [
+        "Include only orders with status = 'delivered'."
+      ],
+      "required_columns": [
+        "business.order_items.order_id",
+        "business.order_items.line_total",
+        "business.orders.order_id",
+        "business.orders.status",
+        "business.orders.ordered_at"
+      ],
+      "time_columns": [
+        "business.orders.ordered_at"
+      ],
+      "join_rules": [
+        "Join order_items to orders using order_id."
+      ],
+      "notes": [
+        "line_total already accounts for promotional discounts.",
+        "Excludes tax, shipping fees and refunds."
+      ]
+    },
+    {
+      "metric_id": "net_merchandise_revenue",
+      "display_name": "Net Merchandise Revenue",
+      "description": "Discount-adjusted merchandise sales minus successful item-level refunds.",
+      "aliases": [
+        "net revenue",
+        "sales after refunds",
+        "net merchandise sales"
+      ],
+      "unit": "usd",
+      "base_table": "business.order_items",
+      "grain": "Order item",
+      "calculation": "SUM(line_total) - SUM(successful item-level refund amounts)",
+      "filters": [
+        "Include only delivered orders.",
+        "Include only refunds with status = 'succeeded'."
+      ],
+      "required_columns": [
+        "business.order_items.order_item_id",
+        "business.order_items.order_id",
+        "business.order_items.line_total",
+        "business.orders.order_id",
+        "business.orders.status",
+        "business.orders.ordered_at",
+        "business.refunds.order_item_id",
+        "business.refunds.amount",
+        "business.refunds.status"
+      ],
+      "time_columns": [
+        "business.orders.ordered_at"
+      ],
+      "join_rules": [
+        "Aggregate refunds by order_item_id before joining to order_items.",
+        "Use a LEFT JOIN so items without refunds remain included.",
+        "Do not subtract refunds from cancelled orders again."
+      ],
+      "notes": [
+        "Attributes item-level refunds to the original order period.",
+        "Excludes tax, shipping and order-level refunds."
+      ]
+    },
+    {
+      "metric_id": "gross_profit_before_refunds",
+      "display_name": "Gross Merchandise Profit Before Refunds",
+      "description": "Merchandise sales after discounts minus historical merchandise costs, before refunds.",
+      "aliases": [
+        "gross profit",
+        "merchandise profit",
+        "product profitability"
+      ],
+      "unit": "usd",
+      "base_table": "business.order_items",
+      "grain": "Order item",
+      "calculation": "SUM(line_total - line_cost)",
+      "filters": [
+        "Include only orders with status = 'delivered'."
+      ],
+      "required_columns": [
+        "business.order_items.order_id",
+        "business.order_items.line_total",
+        "business.order_items.line_cost",
+        "business.orders.order_id",
+        "business.orders.status",
+        "business.orders.ordered_at"
+      ],
+      "time_columns": [
+        "business.orders.ordered_at"
+      ],
+      "join_rules": [
+        "Use historical costs stored in order_items."
+      ],
+      "notes": [
+        "Excludes refunds, shipping expenses, marketing costs and overhead.",
+        "This metric does not represent net business profit."
+      ]
+    },
+    {
+      "metric_id": "net_collected_cash",
+      "display_name": "Net Collected Cash",
+      "description": "Successful payment collections minus successful refund disbursements.",
+      "aliases": [
+        "net cash collected",
+        "net payments",
+        "cash receipts"
+      ],
+      "unit": "usd",
+      "base_table": "business.payments",
+      "grain": "Financial transaction",
+      "calculation": "SUM(successful payments) - SUM(successful refunds)",
+      "filters": [
+        "Include only payments with status = 'succeeded'.",
+        "Include only refunds with status = 'succeeded'."
+      ],
+      "required_columns": [
+        "business.payments.amount",
+        "business.payments.status",
+        "business.payments.processed_at",
+        "business.refunds.amount",
+        "business.refunds.status",
+        "business.refunds.processed_at"
+      ],
+      "time_columns": [
+        "business.payments.processed_at",
+        "business.refunds.processed_at"
+      ],
+      "join_rules": [
+        "Aggregate payments and refunds separately.",
+        "Apply reporting periods to each transaction's processed_at timestamp."
+      ],
+      "notes": [
+        "Includes collected tax and shipping fees.",
+        "Refunds belong to the period in which they were processed."
+      ]
+    },
+    {
+      "metric_id": "on_time_delivery_rate",
+      "display_name": "On-Time Delivery Rate",
+      "description": "Percentage of delivered shipments that arrived by their promised delivery timestamp.",
+      "aliases": [
+        "on-time delivery",
+        "delivery punctuality",
+        "shipping performance"
+      ],
+      "unit": "percent",
+      "base_table": "business.shipments",
+      "grain": "Shipment",
+      "calculation": "100 * COUNT(on-time delivered shipments) / COUNT(delivered shipments)",
+      "filters": [
+        "Include only shipments with status = 'delivered'.",
+        "On-time means delivered_at <= promised_delivery_at."
+      ],
+      "required_columns": [
+        "business.shipments.shipment_id",
+        "business.shipments.status",
+        "business.shipments.delivered_at",
+        "business.shipments.promised_delivery_at"
+      ],
+      "time_columns": [
+        "business.shipments.delivered_at"
+      ],
+      "join_rules": [
+        "Use NULLIF on the denominator to prevent division by zero."
+      ],
+      "notes": [
+        "Measure by delivery date.",
+        "Pending and undelivered shipments are excluded."
+      ]
+    }
+  ]
+}
